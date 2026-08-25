@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>配達収入管理</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--good:#0f9d58;--warn:#d97706;--danger:#dc2626;--sg:#7c3aed;--amz:#f59e0b;--shadow:0 10px 30px rgba(17,24,39,.08)}
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1100px;margin:auto;padding:18px 14px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.top h1{font-size:24px;margin:0}.sub{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1.35fr .65fr;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.stat .k{font-size:12px;color:var(--muted)}.stat .v{font-size:22px;font-weight:800;margin-top:4px}.stat .s{font-size:11px;color:var(--muted);margin-top:3px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cal-head h2{font-size:18px;margin:0}.btn{border:0;border-radius:11px;padding:9px 12px;background:#eef2ff;color:#243b7a;font-weight:700;cursor:pointer}.btn.primary{background:var(--accent);color:white}.btn.good{background:var(--good);color:white}.btn.danger{background:#fee2e2;color:#991b1b}.btn.small{padding:7px 9px;font-size:12px}.nav{display:flex;gap:8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;color:var(--muted);text-align:center;padding:5px 0}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{min-height:96px;border:1px solid var(--line);border-radius:12px;padding:7px;background:white;cursor:pointer;position:relative}.day:hover{border-color:#a5b4fc}.day.dim{opacity:.35}.day.today{outline:2px solid #93c5fd}.day.sel{outline:2px solid var(--accent)}.dnum{font-size:12px;font-weight:800}.chips{display:flex;flex-direction:column;gap:3px;margin-top:5px}.chip{font-size:10px;border-radius:7px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#f3f4f6}.chip.sg{background:#ede9fe;color:#5b21b6}.chip.amz{background:#fef3c7;color:#92400e}.money{font-size:11px;font-weight:800;margin-top:5px;color:#111827}
+.form h3{margin:0 0 12px}.selected-date{font-size:18px;font-weight:800;margin-bottom:10px}.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{margin-bottom:10px}.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:5px}.field input,.field select{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:11px;font-size:16px;background:white}.calcbox{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:11px;margin:8px 0 12px}.calcbox b{font-size:20px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.section-title{font-size:18px;margin:0 0 12px}.pay-list{display:flex;flex-direction:column;gap:8px}.pay-item{border:1px solid var(--line);border-radius:12px;padding:10px}.pay-item .line1{display:flex;justify-content:space-between;gap:8px;font-weight:800}.pay-item .line2{font-size:12px;color:var(--muted);margin-top:4px}.badge{display:inline-block;border-radius:999px;padding:3px 7px;font-size:11px;font-weight:800}.badge.sg{background:#ede9fe;color:#5b21b6}.badge.amz{background:#fef3c7;color:#92400e}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}.tab{flex:1;padding:10px;border:1px solid var(--line);background:white;border-radius:10px;font-weight:800}.tab.active{background:#111827;color:white}.panel{display:none}.panel.active{display:block}.table-wrap{overflow:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 7px;text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}.empty{padding:24px;text-align:center;color:var(--muted)}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.settings .field{margin:0}.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}.footer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.day{min-height:78px;padding:5px}.chip{font-size:9px}.money{font-size:10px}.settings{grid-template-columns:1fr}.top h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>🚚 配達収入管理</h1><div class="sub">SG宅配・SG商業・Amazon｜個数入力で自動計算</div></div></div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">今月の売上</div><div class="v" id="monthTotal">¥0</div><div class="s" id="monthCount">0個</div></div>
+    <div class="stat"><div class="k">SG 今月</div><div class="v" id="sgTotal">¥0</div><div class="s" id="sgCount">0個</div></div>
+    <div class="stat"><div class="k">Amazon 今月</div><div class="v" id="amzTotal">¥0</div><div class="s" id="amzCount">0個</div></div>
+    <div class="stat"><div class="k">次回支払予定</div><div class="v" id="nextPay">¥0</div><div class="s" id="nextPayDate">—</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="cal-head"><div class="nav"><button class="btn" id="prev">◀</button><button class="btn" id="today">今日</button><button class="btn" id="next">▶</button></div><h2 id="monthLabel"></h2></div>
+      <div class="week"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+      <div class="calendar" id="calendar"></div>
+    </div>
+
+    <div class="card form">
+      <h3>配達実績を入力</h3>
+      <div class="selected-date" id="selectedDate"></div>
+      <div class="field"><label>項目</label><select id="job"><option value="sg_home">SG宅配</option><option value="sg_business">SG商業</option><option value="amazon">Amazon</option></select></div>
+      <div class="row"><div class="field"><label>配達個数</label><input id="qty" type="number" min="0" inputmode="numeric" placeholder="例：120"></div><div class="field"><label>1個あたり</label><input id="unit" type="text" readonly></div></div>
+      <div class="calcbox">この実績の売上<br><b id="calc">¥0</b></div>
+      <div class="actions"><button class="btn primary" id="save">登録</button><button class="btn danger" id="deleteDay">この日の実績を削除</button></div>
+      <div class="note">同じ日に複数項目を登録できます。例：SG宅配とSG商業を同日に入力できます。</div>
+    </div>
+  </div>
+
+  <div class="tabs"><button class="tab active" data-tab="payments">支払予定</button><button class="tab" data-tab="records">実績一覧</button><button class="tab" data-tab="settings">設定</button></div>
+
+  <div class="card panel active" id="payments"><h3 class="section-title">支払予定一覧</h3><div id="payList" class="pay-list"></div></div>
+  <div class="card panel" id="records"><h3 class="section-title">実績一覧</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>日付</th><th>項目</th><th>個数</th><th>単価</th><th>売上</th><th></th></tr></thead><tbody id="recordsBody"></tbody></table></div></div>
+  <div class="card panel" id="settings">
+    <h3 class="section-title">単価設定</h3>
+    <div class="settings">
+      <div class="field"><label>SG宅配（円/個）</label><input id="rateHome" type="number"></div>
+      <div class="field"><label>SG商業（円/個）</label><input id="rateBusiness" type="number"></div>
+      <div class="field"><label>Amazon（円/個）</label><input id="rateAmazon" type="number"></div>
+    </div>
+    <div class="footer-actions"><button class="btn good" id="saveSettings">設定を保存</button><button class="btn" id="exportCsv">CSV出力</button><button class="btn" id="backup">バックアップ</button><label class="btn" style="cursor:pointer">復元<input id="restore" type="file" accept="application/json" hidden></label></div>
+    <div class="note">SG：月末締め → 翌月30日払い。Amazon：月曜〜日曜締め → 翌日の月曜日払い。データはこの端末のブラウザ内に保存されます。</div>
+  </div>
+</div>
+<script>
+const KEY='delivery_income_manager_v1';
+const $=id=>document.getElementById(id);
+const names={sg_home:'SG宅配',sg_business:'SG商業',amazon:'Amazon'};
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{rates:{sg_home:212,sg_business:176,amazon:99},records:[]};
+let view=new Date(); view=new Date(view.getFullYear(),view.getMonth(),1);
+let selected=iso(new Date());
+function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function yen(n){return '¥'+Math.round(n).toLocaleString('ja-JP')}
+function saveState(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
+function monthKey(d){return d.slice(0,7)}
+function calcRec(r){return r.qty*(state.rates[r.job]||0)}
+function fmtDate(s){let d=new Date(s+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}(${['日','月','火','水','木','金','土'][d.getDay()]})`}
+function renderCalendar(){
+ $('monthLabel').textContent=`${view.getFullYear()}年 ${view.getMonth()+1}月`;
+ const first=new Date(view.getFullYear(),view.getMonth(),1), start=new Date(first); start.setDate(1-first.getDay());
+ $('calendar').innerHTML='';
+ for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let ds=iso(d), items=state.records.filter(r=>r.date===ds), total=items.reduce((a,r)=>a+calcRec(r),0);
+  let el=document.createElement('div');el.className='day'+(d.getMonth()!=view.getMonth()?' dim':'')+(ds===iso(new Date())?' today':'')+(ds===selected?' sel':'');
+  let chips=items.map(r=>`<div class="chip ${r.job==='amazon'?'amz':'sg'}">${names[r.job]} ${r.qty}個</div>`).join('');
+  el.innerHTML=`<div class="dnum">${d.getDate()}</div><div class="chips">${chips}</div>${total?`<div class="money">${yen(total)}</div>`:''}`;
+  el.onclick=()=>{selected=ds;$('selectedDate').textContent=fmtDate(ds);renderCalendar()}; $('calendar').appendChild(el);
+ }
+}
+function updateForm(){ $('selectedDate').textContent=fmtDate(selected); $('unit').value=yen(state.rates[$('job').value]); $('calc').textContent=yen((+$('qty').value||0)*state.rates[$('job').value]) }
+function renderStats(){
+ const mk=`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}`;let rs=state.records.filter(r=>monthKey(r.date)===mk);let sg=rs.filter(r=>r.job!=='amazon'), amz=rs.filter(r=>r.job==='amazon');
+ const sum=a=>a.reduce((x,r)=>x+calcRec(r),0), cnt=a=>a.reduce((x,r)=>x+r.qty,0);
+ $('monthTotal').textContent=yen(sum(rs));$('monthCount').textContent=cnt(rs).toLocaleString()+'個';$('sgTotal').textContent=yen(sum(sg));$('sgCount').textContent=cnt(sg).toLocaleString()+'個';$('amzTotal').textContent=yen(sum(amz));$('amzCount').textContent=cnt(amz).toLocaleString()+'個';
+ let pays=getPayments().filter(p=>new Date(p.payDate+'T00:00:00')>=new Date(new Date().toDateString())).sort((a,b)=>a.payDate.localeCompare(b.payDate));
+ if(pays[0]){$('nextPay').textContent=yen(pays[0].amount);$('nextPayDate').textContent=`${pays[0].payDate} ${pays[0].label}`}else{$('nextPay').textContent='¥0';$('nextPayDate').textContent='—'}
+}
+function getPayments(){
+ let out=[]; // SG by source month
+ const sgGroups={}; state.records.filter(r=>r.job!=='amazon').forEach(r=>{let k=monthKey(r.date);(sgGroups[k]??=[]).push(r)});
+ Object.entries(sgGroups).forEach(([k,rs])=>{let [y,m]=k.split('-').map(Number);let p=new Date(y,m,30); if(p.getMonth()!==m){p=new Date(y,m+1,0)}; out.push({payDate:iso(p),label:'SG',period:`${k}月分`,amount:rs.reduce((a,r)=>a+calcRec(r),0),kind:'sg'})});
+ // amazon by Mon-Sun week
+ const amzGroups={}; state.records.filter(r=>r.job==='amazon').forEach(r=>{let d=new Date(r.date+'T00:00:00'),day=d.getDay(),diff=(day+6)%7,mon=new Date(d);mon.setDate(d.getDate()-diff);let sun=new Date(mon);sun.setDate(mon.getDate()+6);let k=iso(mon)+'_'+iso(sun);(amzGroups[k]??=[]).push(r)});
+ Object.entries(amzGroups).forEach(([k,rs])=>{let [monS,sunS]=k.split('_');let sun=new Date(sunS+'T00:00:00'),pay=new Date(sun);pay.setDate(sun.getDate()+1);out.push({payDate:iso(pay),label:'Amazon',period:`${monS}〜${sunS}`,amount:rs.reduce((a,r)=>a+calcRec(r),0),kind:'amazon'})});
+ return out.sort((a,b)=>a.payDate.localeCompare(b.payDate));
+}
+function renderPayments(){let p=getPayments().sort((a,b)=>b.payDate.localeCompare(a.payDate));$('payList').innerHTML=p.length?p.map(x=>`<div class="pay-item"><div class="line1"><span><span class="badge ${x.kind==='amazon'?'amz':'sg'}">${x.label}</span> ${x.period}</span><span>${yen(x.amount)}</span></div><div class="line2">支払予定日：${x.payDate}</div></div>`).join(''):'<div class="empty">まだ実績がありません</div>'}
+function renderRecords(){let rs=[...state.records].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);$('recordsBody').innerHTML=rs.length?rs.map(r=>`<tr><td>${r.date}</td><td>${names[r.job]}</td><td>${r.qty}</td><td>${yen(state.rates[r.job])}</td><td><b>${yen(calcRec(r))}</b></td><td><button class="btn danger small" onclick="delRec(${r.id})">削除</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">まだ実績がありません</td></tr>'}
+function renderSettings(){$('rateHome').value=state.rates.sg_home;$('rateBusiness').value=state.rates.sg_business;$('rateAmazon').value=state.rates.amazon}
+function renderAll(){renderCalendar();renderStats();renderPayments();renderRecords();renderSettings();updateForm()}
+window.delRec=id=>{state.records=state.records.filter(r=>r.id!==id);saveState()}
+$('job').onchange=updateForm;$('qty').oninput=updateForm;
+$('save').onclick=()=>{let q=+$('qty').value;if(!q||q<0)return alert('配達個数を入力してください');state.records.push({id:Date.now(),date:selected,job:$('job').value,qty:q});$('qty').value='';saveState()}
+$('deleteDay').onclick=()=>{let n=state.records.filter(r=>r.date===selected).length;if(!n)return alert('この日の実績はありません');if(confirm(`${fmtDate(selected)} の実績 ${n}件をすべて削除しますか？`)){state.records=state.records.filter(r=>r.date!==selected);saveState()}}
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);renderAll()};$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);renderAll()};$('today').onclick=()=>{let d=new Date();view=new Date(d.getFullYear(),d.getMonth(),1);selected=iso(d);renderAll()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
+$('saveSettings').onclick=()=>{state.rates={sg_home:+$('rateHome').value||0,sg_business:+$('rateBusiness').value||0,amazon:+$('rateAmazon').value||0};saveState();alert('単価設定を保存しました')}
+$('backup').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='delivery-income-backup.json';a.click();URL.revokeObjectURL(a.href)}
+$('restore').onchange=e=>{let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let s=JSON.parse(rd.result);if(!s.records||!s.rates)throw 0;state=s;saveState();alert('復元しました')}catch{alert('バックアップファイルを読み込めませんでした')}};rd.readAsText(f)}
+$('exportCsv').onclick=()=>{let rows=[['日付','項目','個数','単価','売上'],...[...state.records].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,names[r.job],r.qty,state.rates[r.job],calcRec(r)])]];let csv='\uFEFF'+rows.map(x=>x.join(',')).join('\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='配達収入実績.csv';a.click();URL.revokeObjectURL(a.href)}
+renderAll();
+</script>
+</body></html>
