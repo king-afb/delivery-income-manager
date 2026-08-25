@@ -16,7 +16,8 @@
 .section-title{font-size:18px;margin:0 0 12px}.pay-list{display:flex;flex-direction:column;gap:8px}.pay-item{border:1px solid var(--line);border-radius:12px;padding:10px}.pay-item .line1{display:flex;justify-content:space-between;gap:8px;font-weight:800}.pay-item .line2{font-size:12px;color:var(--muted);margin-top:4px}.badge{display:inline-block;border-radius:999px;padding:3px 7px;font-size:11px;font-weight:800}.badge.sg{background:#ede9fe;color:#5b21b6}.badge.amz{background:#fef3c7;color:#92400e}
 .tabs{display:flex;gap:8px;margin:14px 0 10px}.tab{flex:1;padding:10px;border:1px solid var(--line);background:white;border-radius:10px;font-weight:800}.tab.active{background:#111827;color:white}.panel{display:none}.panel.active{display:block}.table-wrap{overflow:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 7px;text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}.empty{padding:24px;text-align:center;color:var(--muted)}
 .settings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.settings .field{margin:0}.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}.footer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-@media(max-width:800px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.day{min-height:78px;padding:5px}.chip{font-size:9px}.money{font-size:10px}.settings{grid-template-columns:1fr}.top h1{font-size:21px}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.cal-head{align-items:flex-start;gap:10px}.cal-head h2{font-size:17px;white-space:nowrap;padding-top:8px}.day{min-height:78px;padding:5px}.chip{font-size:9px}.money{font-size:10px}.settings{grid-template-columns:1fr}.top h1{font-size:21px}}
+@media(max-width:430px){.card{padding:14px}.calendar{gap:4px}.day{min-height:70px;border-radius:10px}.dnum{font-size:11px}.chip{padding:2px 3px}.cal-head{flex-wrap:wrap}.cal-head h2{width:100%;order:-1;padding-top:0}}
 </style>
 </head>
 <body>
@@ -35,6 +36,7 @@
       <div class="cal-head"><div class="nav"><button class="btn" id="prev">◀</button><button class="btn" id="today">今日</button><button class="btn" id="next">▶</button></div><h2 id="monthLabel"></h2></div>
       <div class="week"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
       <div class="calendar" id="calendar"></div>
+      <div class="note">日付をタップして、右下の「配達実績を入力」から個数を登録します。</div>
     </div>
 
     <div class="card form">
@@ -75,7 +77,9 @@ function yen(n){return '¥'+Math.round(n).toLocaleString('ja-JP')}
 function saveState(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
 function monthKey(d){return d.slice(0,7)}
 function calcRec(r){return r.qty*(state.rates[r.job]||0)}
-function fmtDate(s){let d=new Date(s+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}(${['日','月','火','水','木','金','土'][d.getDay()]})`}
+function fmtDate(s){let d=new Date(s+'T00:00:00');return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${['日','月','火','水','木','金','土'][d.getDay()]}）`}
+function jpDate(s){let d=new Date(s+'T00:00:00');return `${d.getMonth()+1}月${d.getDate()}日（${['日','月','火','水','木','金','土'][d.getDay()]}）`}
+function jpPeriod(a,b){return `${jpDate(a)}〜${jpDate(b)}`}
 function renderCalendar(){
  $('monthLabel').textContent=`${view.getFullYear()}年 ${view.getMonth()+1}月`;
  const first=new Date(view.getFullYear(),view.getMonth(),1), start=new Date(first); start.setDate(1-first.getDay());
@@ -93,18 +97,18 @@ function renderStats(){
  const sum=a=>a.reduce((x,r)=>x+calcRec(r),0), cnt=a=>a.reduce((x,r)=>x+r.qty,0);
  $('monthTotal').textContent=yen(sum(rs));$('monthCount').textContent=cnt(rs).toLocaleString()+'個';$('sgTotal').textContent=yen(sum(sg));$('sgCount').textContent=cnt(sg).toLocaleString()+'個';$('amzTotal').textContent=yen(sum(amz));$('amzCount').textContent=cnt(amz).toLocaleString()+'個';
  let pays=getPayments().filter(p=>new Date(p.payDate+'T00:00:00')>=new Date(new Date().toDateString())).sort((a,b)=>a.payDate.localeCompare(b.payDate));
- if(pays[0]){$('nextPay').textContent=yen(pays[0].amount);$('nextPayDate').textContent=`${pays[0].payDate} ${pays[0].label}`}else{$('nextPay').textContent='¥0';$('nextPayDate').textContent='—'}
+ if(pays[0]){$('nextPay').textContent=yen(pays[0].amount);$('nextPayDate').textContent=`${jpDate(pays[0].payDate)} ${pays[0].label}`}else{$('nextPay').textContent='¥0';$('nextPayDate').textContent='—'}
 }
 function getPayments(){
  let out=[]; // SG by source month
  const sgGroups={}; state.records.filter(r=>r.job!=='amazon').forEach(r=>{let k=monthKey(r.date);(sgGroups[k]??=[]).push(r)});
- Object.entries(sgGroups).forEach(([k,rs])=>{let [y,m]=k.split('-').map(Number);let p=new Date(y,m,30); if(p.getMonth()!==m){p=new Date(y,m+1,0)}; out.push({payDate:iso(p),label:'SG',period:`${k}月分`,amount:rs.reduce((a,r)=>a+calcRec(r),0),kind:'sg'})});
+ Object.entries(sgGroups).forEach(([k,rs])=>{let [y,m]=k.split('-').map(Number);let p=new Date(y,m,30); if(p.getMonth()!==m){p=new Date(y,m+1,0)}; out.push({payDate:iso(p),label:'SG',period:`${y}年${m}月分`,amount:rs.reduce((a,r)=>a+calcRec(r),0),kind:'sg'})});
  // amazon by Mon-Sun week
  const amzGroups={}; state.records.filter(r=>r.job==='amazon').forEach(r=>{let d=new Date(r.date+'T00:00:00'),day=d.getDay(),diff=(day+6)%7,mon=new Date(d);mon.setDate(d.getDate()-diff);let sun=new Date(mon);sun.setDate(mon.getDate()+6);let k=iso(mon)+'_'+iso(sun);(amzGroups[k]??=[]).push(r)});
- Object.entries(amzGroups).forEach(([k,rs])=>{let [monS,sunS]=k.split('_');let sun=new Date(sunS+'T00:00:00'),pay=new Date(sun);pay.setDate(sun.getDate()+1);out.push({payDate:iso(pay),label:'Amazon',period:`${monS}〜${sunS}`,amount:rs.reduce((a,r)=>a+calcRec(r),0),kind:'amazon'})});
+ Object.entries(amzGroups).forEach(([k,rs])=>{let [monS,sunS]=k.split('_');let sun=new Date(sunS+'T00:00:00'),pay=new Date(sun);pay.setDate(sun.getDate()+1);out.push({payDate:iso(pay),label:'Amazon',period:jpPeriod(monS,sunS),amount:rs.reduce((a,r)=>a+calcRec(r),0),kind:'amazon'})});
  return out.sort((a,b)=>a.payDate.localeCompare(b.payDate));
 }
-function renderPayments(){let p=getPayments().sort((a,b)=>b.payDate.localeCompare(a.payDate));$('payList').innerHTML=p.length?p.map(x=>`<div class="pay-item"><div class="line1"><span><span class="badge ${x.kind==='amazon'?'amz':'sg'}">${x.label}</span> ${x.period}</span><span>${yen(x.amount)}</span></div><div class="line2">支払予定日：${x.payDate}</div></div>`).join(''):'<div class="empty">まだ実績がありません</div>'}
+function renderPayments(){let p=getPayments().sort((a,b)=>b.payDate.localeCompare(a.payDate));$('payList').innerHTML=p.length?p.map(x=>`<div class="pay-item"><div class="line1"><span><span class="badge ${x.kind==='amazon'?'amz':'sg'}">${x.label}</span> ${x.period}</span><span>${yen(x.amount)}</span></div><div class="line2">支払予定日：${jpDate(x.payDate)}</div></div>`).join(''):'<div class="empty">まだ実績がありません</div>'}
 function renderRecords(){let rs=[...state.records].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);$('recordsBody').innerHTML=rs.length?rs.map(r=>`<tr><td>${r.date}</td><td>${names[r.job]}</td><td>${r.qty}</td><td>${yen(state.rates[r.job])}</td><td><b>${yen(calcRec(r))}</b></td><td><button class="btn danger small" onclick="delRec(${r.id})">削除</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">まだ実績がありません</td></tr>'}
 function renderSettings(){$('rateHome').value=state.rates.sg_home;$('rateBusiness').value=state.rates.sg_business;$('rateAmazon').value=state.rates.amazon}
 function renderAll(){renderCalendar();renderStats();renderPayments();renderRecords();renderSettings();updateForm()}
@@ -117,7 +121,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelect
 $('saveSettings').onclick=()=>{state.rates={sg_home:+$('rateHome').value||0,sg_business:+$('rateBusiness').value||0,amazon:+$('rateAmazon').value||0};saveState();alert('単価設定を保存しました')}
 $('backup').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='delivery-income-backup.json';a.click();URL.revokeObjectURL(a.href)}
 $('restore').onchange=e=>{let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let s=JSON.parse(rd.result);if(!s.records||!s.rates)throw 0;state=s;saveState();alert('復元しました')}catch{alert('バックアップファイルを読み込めませんでした')}};rd.readAsText(f)}
-$('exportCsv').onclick=()=>{let rows=[['日付','項目','個数','単価','売上'],...[...state.records].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,names[r.job],r.qty,state.rates[r.job],calcRec(r)])]];let csv='\uFEFF'+rows.map(x=>x.join(',')).join('\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='配達収入実績.csv';a.click();URL.revokeObjectURL(a.href)}
+$('exportCsv').onclick=()=>{let rows=[['日付','項目','個数','単価','売上'], ...[...state.records].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,names[r.job],r.qty,state.rates[r.job],calcRec(r)])];let csv='\uFEFF'+rows.map(x=>x.join(',')).join('\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='配達収入実績.csv';a.click();URL.revokeObjectURL(a.href)}
 renderAll();
 </script>
 </body></html>
